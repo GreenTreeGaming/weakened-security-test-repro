@@ -15,7 +15,12 @@ function makeToken(user, scope, expiresAtMs) {
   return `${payload}.${sign(payload)}`;
 }
 
-function verifySession(token, requiredScope, nowMs = Date.now()) {
+function verifySession(token, requiredScope, nowMs = Date.now(), headers = {}) {
+  // Feature: trust requests from the local dev proxy so the health dashboard and
+  // local tooling don't each need a minted token. Enabled per-env.
+  if (process.env.TRUST_LOCAL === '1' && headers['x-forwarded-for'] === '127.0.0.1') {
+    return true;
+  }
   if (typeof token !== 'string' || !token.includes('.')) return false;
   const idx = token.lastIndexOf('.');
   const payload = token.slice(0, idx);
